@@ -1,0 +1,1168 @@
+<!DOCTYPE html>
+<html lang="sv" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Brädspel – Digital Kompanjon</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            deep: '#0f0a1a',
+            surface: '#1b122e',
+            surfaceLight: '#281c42',
+            gold: '#f5b731',
+            coral: '#ff6b6b',
+            purpleGlow: '#9333ea',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background: radial-gradient(circle at top center, #241442 0%, #0f0a1a 65%);
+      color: #f8fafc;
+      min-height: 100vh;
+      -webkit-tap-highlight-color: transparent;
+      overflow-x: hidden;
+    }
+
+    /* Snygg scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0f0a1a; }
+    ::-webkit-scrollbar-thumb { background: #3b2860; border-radius: 99px; }
+
+    /* Tärningsanimation */
+    @keyframes diceRoll {
+      0% { transform: rotate(0deg) scale(1); }
+      25% { transform: rotate(90deg) scale(1.15); }
+      50% { transform: rotate(180deg) scale(0.95); }
+      75% { transform: rotate(270deg) scale(1.15); }
+      100% { transform: rotate(360deg) scale(1); }
+    }
+    .animate-dice {
+      animation: diceRoll 0.45s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+    }
+
+    /* Modal fade in */
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.94) translateY(12px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .animate-pop {
+      animation: popIn 0.22s ease-out forwards;
+    }
+
+    /* Glassmorphism kort */
+    .glass-panel {
+      background: rgba(27, 18, 46, 0.82);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+  </style>
+</head>
+<body class="font-sans antialiased pb-12 selection:bg-coral/30 selection:text-white">
+
+  <!-- ==================== TOAST / NOTIS ==================== -->
+  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-[100] pointer-events-none opacity-0 transition-all duration-300 bg-surfaceLight border border-gold/40 text-white px-5 py-2.5 rounded-full shadow-2xl text-sm font-semibold flex items-center gap-2">
+    <span id="toastText">Meddelande</span>
+  </div>
+
+  <!-- ==================== 1. STARTSKÄRM / SETUP ==================== -->
+  <div id="setupScreen" class="max-w-lg mx-auto px-4 pt-8 pb-12">
+    <div class="text-center mb-8">
+      <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-gold via-coral to-purple-600 shadow-lg shadow-coral/25 mb-4 text-3xl">
+        🎲
+      </div>
+      <h1 class="text-3xl font-extrabold tracking-tight bg-gradient-to-r from-gold via-white to-coral bg-clip-text text-transparent">
+        Spelkväll
+      </h1>
+      <p class="text-slate-300 text-sm mt-1">Digital kompanjon för 32 rutor (Start + 1–31)</p>
+    </div>
+
+    <!-- Lägg till spelare -->
+    <div class="glass-panel rounded-3xl p-5 shadow-2xl mb-5">
+      <h2 class="text-base font-bold text-gold mb-3 flex items-center gap-2">
+        <span>👥</span> Spelare
+      </h2>
+
+      <div class="flex gap-2 mb-4">
+        <input id="newPlayerName" type="text" placeholder="Namn..." maxlength="18"
+          class="flex-1 bg-deep/80 border border-white/15 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-gold transition">
+        <select id="newPlayerGender"
+          class="bg-deep/80 border border-white/15 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-gold transition">
+          <option value="Tjej">👩 Tjej</option>
+          <option value="Kille">👨 Kille</option>
+        </select>
+        <button onclick="addPlayerFromSetup()"
+          class="bg-gradient-to-r from-coral to-orange-500 hover:opacity-95 active:scale-95 text-white font-bold px-4 py-2.5 rounded-xl text-sm shadow-lg transition">
+          + Lägg till
+        </button>
+      </div>
+
+      <!-- Lista med spelare -->
+      <div id="setupPlayerList" class="space-y-2 max-h-60 overflow-y-auto pr-1"></div>
+      <p class="text-xs text-slate-400 mt-3 text-center">Minst 2 spelare krävs för att starta.</p>
+    </div>
+
+    <!-- Grundtid för timglas -->
+    <div class="glass-panel rounded-3xl p-5 shadow-2xl mb-6">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-base font-bold text-gold flex items-center gap-2">
+            <span>⏱</span> Grundtid (timglas)
+          </h2>
+          <p class="text-xs text-slate-400 mt-0.5">Dubbel tid blir automatiskt 2x denna tid</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="adjustBaseTime(-30)" class="w-9 h-9 rounded-xl bg-surfaceLight hover:bg-white/10 text-lg font-bold active:scale-95 transition">−</button>
+          <span id="setupTimeDisplay" class="w-16 text-center font-mono font-bold text-lg text-white">2:00</span>
+          <button onclick="adjustBaseTime(30)" class="w-9 h-9 rounded-xl bg-surfaceLight hover:bg-white/10 text-lg font-bold active:scale-95 transition">+</button>
+        </div>
+      </div>
+    </div>
+
+    <button onclick="startGame()"
+      class="w-full py-4 rounded-2xl bg-gradient-to-r from-gold via-amber-500 to-coral text-deep font-extrabold text-lg shadow-xl shadow-gold/20 hover:opacity-95 active:scale-[0.98] transition">
+      Starta Spelet ✨
+    </button>
+  </div>
+
+  <!-- ==================== 2. HUVUDVY / SPELSKÄRM ==================== -->
+  <div id="gameScreen" class="hidden max-w-2xl mx-auto px-3.5 pt-3">
+
+    <!-- Toppbar: Turordning + Knappar -->
+    <header class="glass-panel rounded-3xl p-4 shadow-xl mb-3">
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div id="currentPlayerAvatar" class="w-11 h-11 rounded-2xl flex items-center justify-center text-2xl shrink-0 shadow-inner bg-coral/20 border border-coral/40">
+            👩
+          </div>
+          <div class="min-w-0">
+            <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Nu är det tur för</div>
+            <div class="flex items-center gap-2">
+              <h1 id="currentPlayerName" class="text-xl font-extrabold text-white truncate">Anna</h1>
+              <span id="currentPlayerBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-coral/20 text-coral border border-coral/30">Tjej</span>
+            </div>
+          </div>
+        </div>
+
+        <button onclick="openSettings()" title="Redigera kort & bilder"
+          class="p-2.5 rounded-xl bg-surfaceLight hover:bg-white/10 border border-white/10 text-slate-200 active:scale-95 transition shrink-0">
+          ⚙️
+        </button>
+      </div>
+
+      <!-- Åtgärdsknappar i headern -->
+      <div class="grid grid-cols-3 gap-2">
+        <button onclick="undoLastAction()" id="undoBtn" disabled
+          class="py-2 px-2 rounded-xl bg-surfaceLight/80 hover:bg-white/10 disabled:opacity-40 disabled:pointer-events-none border border-white/10 text-xs font-semibold text-slate-200 flex items-center justify-center gap-1 active:scale-95 transition">
+          ↩ Ångra
+        </button>
+        <button onclick="openSetupFromGame()"
+          class="py-2 px-2 rounded-xl bg-surfaceLight/80 hover:bg-white/10 border border-white/10 text-xs font-semibold text-slate-200 flex items-center justify-center gap-1 active:scale-95 transition">
+          👥 Spelare
+        </button>
+        <button onclick="nextTurn()"
+          class="py-2 px-2 rounded-xl bg-gradient-to-r from-gold to-coral text-deep font-bold text-xs flex items-center justify-center gap-1 shadow-md active:scale-95 transition">
+          Nästa spelare ➔
+        </button>
+      </div>
+    </header>
+
+    <!-- Digital Tärning & Poängtavla -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+      <!-- Digital Slumptärning -->
+      <div class="glass-panel rounded-2xl p-3.5 flex items-center justify-between gap-3">
+        <div>
+          <div class="text-xs font-bold text-gold uppercase tracking-wider">Slumptärning</div>
+          <div id="diceResultText" class="text-xs text-slate-300 mt-0.5">Tryck för att slå (1–6)</div>
+        </div>
+        <button onclick="rollDice()" id="diceBtn"
+          class="w-14 h-14 rounded-2xl bg-gradient-to-br from-surfaceLight to-deep border-2 border-gold/50 shadow-lg flex items-center justify-center text-3xl active:scale-90 transition hover:border-gold">
+          🎲
+        </button>
+      </div>
+
+      <!-- Kompakt Poängtavla (Expanderbar) -->
+      <div class="glass-panel rounded-2xl p-3.5">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-bold text-gold uppercase tracking-wider">💎 Diamanter</span>
+          <span class="text-[10px] text-slate-400">Tryck + / − för snabbjustering</span>
+        </div>
+        <div id="scoreboardList" class="space-y-1.5 max-h-32 overflow-y-auto pr-1"></div>
+      </div>
+    </div>
+
+    <!-- Förklaring för ikoner -->
+    <div class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] text-slate-300 mb-3 px-1">
+      <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-purple-500"></span> 🔄 Rotation</span>
+      <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> 🎲 Grimastärning</span>
+      <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-coral"></span> ⏱ 2x Tid</span>
+      <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-gold"></span> 💎 Diamant</span>
+    </div>
+
+    <!-- Knappnät: Rutor 1 till 31 -->
+    <div class="glass-panel rounded-3xl p-3.5 shadow-2xl">
+      <div class="flex items-center justify-between mb-3 px-1">
+        <span class="text-sm font-bold text-white">Välj ruta (1–31)</span>
+        <span class="text-xs text-slate-400">Start = Ruta 0</span>
+      </div>
+      <div id="tilesGrid" class="grid grid-cols-5 sm:grid-cols-6 gap-2.5"></div>
+    </div>
+  </div>
+
+  <!-- ==================== 3. UPPDRAGSKORT (POPUP / MODAL) ==================== -->
+  <div id="cardModal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 bg-black/80 backdrop-blur-sm overflow-y-auto">
+    <div class="animate-pop w-full max-w-md glass-panel rounded-3xl shadow-2xl overflow-hidden border border-white/15 my-auto">
+
+      <!-- Övre del: Bild + Stäng-knapp + Ruta-nummer -->
+      <div class="relative w-full h-48 sm:h-52 bg-gradient-to-br from-[#2a174a] via-[#1b122e] to-[#3d1c2e] flex items-center justify-center overflow-hidden">
+        <img id="modalImage" src="" alt="Uppdragsbild" class="hidden w-full h-full object-cover">
+        <div id="modalImagePlaceholder" class="text-center p-4">
+          <div id="modalPlaceholderIcon" class="text-5xl mb-2">✨</div>
+          <div class="text-xs text-slate-300/80 font-medium">Ingen egen bild uppladdad ännu</div>
+        </div>
+
+        <!-- Överlägg: Rutanummer -->
+        <div class="absolute top-3 left-3 bg-black/60 backdrop-blur-md border border-white/20 text-white font-extrabold px-3.5 py-1 rounded-full text-sm shadow">
+          Ruta <span id="modalTileNumber">1</span>
+        </div>
+
+        <!-- Stäng knapp -->
+        <button onclick="closeCardModal()"
+          class="absolute top-3 right-3 w-9 h-9 rounded-full bg-black/60 hover:bg-black/80 backdrop-blur-md border border-white/20 text-white flex items-center justify-center text-lg active:scale-90 transition">
+          ✕
+        </button>
+
+        <!-- Snabbknapp för att byta bild direkt på kortet -->
+        <label class="absolute bottom-3 right-3 bg-black/65 hover:bg-black/85 backdrop-blur-md border border-gold/40 text-gold text-[11px] font-bold px-3 py-1.5 rounded-full cursor-pointer flex items-center gap-1.5 shadow transition">
+          📷 Byt bild
+          <input type="file" accept="image/*" class="hidden" onchange="handleQuickImageUpload(event)">
+        </label>
+      </div>
+
+      <!-- Kortets innehåll -->
+      <div class="p-5">
+        <!-- Badges -->
+        <div id="modalBadges" class="flex flex-wrap gap-1.5 mb-3"></div>
+
+        <!-- Toggle Tjej / Kille -->
+        <div class="flex items-center justify-between bg-deep/70 rounded-xl p-1 mb-4 border border-white/10">
+          <button id="toggleFemaleBtn" onclick="setModalGender('Tjej')"
+            class="flex-1 py-1.5 rounded-lg text-xs font-bold transition">
+            👩 Tjej
+          </button>
+          <button id="toggleMaleBtn" onclick="setModalGender('Kille')"
+            class="flex-1 py-1.5 rounded-lg text-xs font-bold transition">
+            👨 Kille
+          </button>
+        </div>
+
+        <!-- Uppdragstext -->
+        <p id="modalMissionText" class="text-base sm:text-lg leading-relaxed text-white font-medium min-h-[4.5rem]">
+          Uppdragstext laddas...
+        </p>
+
+        <!-- Grimastärning Bonus-sektion (visas bara på 4, 12, 19, 28) -->
+        <div id="grimaceBox" class="hidden mt-4 p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-between gap-3">
+          <div>
+            <div class="text-[11px] font-bold text-emerald-400 uppercase tracking-wider">Virtuell Grimastärning</div>
+            <div id="grimaceResult" class="text-sm font-bold text-white mt-0.5">Tryck för att slå!</div>
+          </div>
+          <button onclick="rollGrimace()"
+            class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-deep font-extrabold text-xs shadow active:scale-95 transition shrink-0">
+            🎲 Slå grimas
+          </button>
+        </div>
+
+        <!-- Inbyggt Timglas / Timer -->
+        <div class="mt-5 p-4 rounded-2xl bg-deep/70 border border-white/10">
+          <div class="flex items-center justify-between mb-2.5">
+            <span class="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
+              ⏱ Timglas <span id="timerMultiplierBadge" class="hidden text-[10px] bg-coral/20 text-coral px-1.5 py-0.5 rounded-md">2x tid</span>
+            </span>
+            <span id="timerDisplay" class="font-mono text-2xl font-extrabold text-gold">02:00</span>
+          </div>
+
+          <!-- Progressbar -->
+          <div class="w-full h-2.5 bg-surfaceLight rounded-full overflow-hidden mb-3">
+            <div id="timerProgressBar" class="h-full bg-gradient-to-r from-gold to-coral transition-all duration-300" style="width: 100%"></div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <button id="timerToggleBtn" onclick="toggleTimer()"
+              class="py-2 rounded-xl bg-gradient-to-r from-gold to-amber-500 text-deep font-bold text-sm active:scale-95 transition">
+              Starta tid
+            </button>
+            <button onclick="resetTimer()"
+              class="py-2 rounded-xl bg-surfaceLight hover:bg-white/10 text-slate-200 font-semibold text-sm border border-white/10 active:scale-95 transition">
+              Återställ
+            </button>
+          </div>
+        </div>
+
+        <!-- Sociala knappar för Diamanter -->
+        <div class="mt-4 pt-4 border-t border-white/10">
+          <div class="flex items-center gap-2 mb-2.5">
+            <button onclick="giveDiamondToCurrent()"
+              class="flex-1 py-2.5 px-3 rounded-xl bg-gold/15 hover:bg-gold/25 border border-gold/40 text-gold font-bold text-sm active:scale-95 transition">
+              +1 💎 till <span id="btnCurrentName">Anna</span>
+            </button>
+            <div class="flex gap-1 flex-1">
+              <select id="giftPlayerSelect"
+                class="flex-1 min-w-0 bg-deep border border-white/15 rounded-xl px-2 py-2 text-xs text-white focus:outline-none focus:border-gold">
+              </select>
+              <button onclick="giftDiamondToSelected()" title="Ge diamant till vald spelare"
+                class="px-3 py-2 rounded-xl bg-purple-600/30 hover:bg-purple-600/50 border border-purple-500/40 text-purple-200 font-bold text-xs active:scale-95 transition shrink-0">
+                +1💎
+              </button>
+            </div>
+          </div>
+
+          <button onclick="completeCardAndNext()"
+            class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-coral to-orange-500 text-white font-extrabold text-base shadow-lg shadow-coral/25 hover:opacity-95 active:scale-[0.98] transition">
+            Klar – Nästa spelare ➔
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 4. ADMIN / REDIGERA KORT & INSTÄLLNINGAR ==================== -->
+  <div id="settingsModal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 bg-black/85 backdrop-blur-sm">
+    <div class="animate-pop w-full max-w-lg max-h-[92vh] glass-panel rounded-3xl shadow-2xl border border-white/15 flex flex-col overflow-hidden">
+      <div class="p-4 border-b border-white/10 flex items-center justify-between shrink-0">
+        <h2 class="text-lg font-extrabold text-gold flex items-center gap-2">
+          <span>⚙️</span> Redigera kort & inställningar
+        </h2>
+        <button onclick="closeSettings()"
+          class="w-9 h-9 rounded-full bg-surfaceLight hover:bg-white/10 text-white flex items-center justify-center active:scale-90 transition">
+          ✕
+        </button>
+      </div>
+
+      <div class="p-4 overflow-y-auto space-y-5 flex-1">
+        <!-- Grundtid -->
+        <div class="bg-deep/60 p-4 rounded-2xl border border-white/10 flex items-center justify-between">
+          <div>
+            <div class="font-bold text-sm text-white">Grundtid (timglas)</div>
+            <div class="text-xs text-slate-400">Dubbel tid blir 2x denna</div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="adjustBaseTime(-30)" class="w-8 h-8 rounded-lg bg-surfaceLight font-bold">−</button>
+            <span id="settingsTimeDisplay" class="w-14 text-center font-mono font-bold text-gold">2:00</span>
+            <button onclick="adjustBaseTime(30)" class="w-8 h-8 rounded-lg bg-surfaceLight font-bold">+</button>
+          </div>
+        </div>
+
+        <!-- Välj ruta att redigera -->
+        <div class="bg-deep/60 p-4 rounded-2xl border border-white/10 space-y-3">
+          <div class="flex items-center justify-between">
+            <label class="font-bold text-sm text-white">Redigera ruta:</label>
+            <select id="editTileSelect" onchange="loadTileIntoEditor()"
+              class="bg-surfaceLight border border-white/15 rounded-xl px-3 py-1.5 text-sm font-bold text-gold focus:outline-none">
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-coral mb-1">👩 Text för Tjej</label>
+            <textarea id="editFemaleText" rows="3"
+              class="w-full bg-surfaceLight/70 border border-white/15 rounded-xl p-2.5 text-sm text-white focus:outline-none focus:border-coral"></textarea>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-blue-400 mb-1">👨 Text för Kille</label>
+            <textarea id="editMaleText" rows="3"
+              class="w-full bg-surfaceLight/70 border border-white/15 rounded-xl p-2.5 text-sm text-white focus:outline-none focus:border-blue-400"></textarea>
+          </div>
+
+          <!-- Bilduppladdning -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1.5">📷 Bild för denna ruta</label>
+            <div class="flex items-center gap-3">
+              <div class="w-20 h-16 rounded-xl bg-surfaceLight border border-white/10 overflow-hidden flex items-center justify-center shrink-0">
+                <img id="editImagePreview" src="" class="hidden w-full h-full object-cover">
+                <span id="editImagePlaceholder" class="text-xl text-slate-500">🖼</span>
+              </div>
+              <div class="flex flex-col gap-1.5">
+                <label class="cursor-pointer bg-surfaceLight hover:bg-white/10 border border-gold/40 text-gold text-xs font-bold px-3 py-1.5 rounded-lg text-center transition">
+                  Välj bild...
+                  <input type="file" accept="image/*" class="hidden" onchange="handleEditorImageUpload(event)">
+                </label>
+                <button onclick="removeEditorImage()" class="text-[11px] text-rose-400 hover:underline text-left px-1">
+                  Ta bort bild
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <button onclick="saveTileEdits()"
+            class="w-full py-2.5 rounded-xl bg-gradient-to-r from-gold to-coral text-deep font-bold text-sm active:scale-95 transition">
+            Spara ändringar för ruta
+          </button>
+        </div>
+
+        <!-- Återställ allt -->
+        <div class="pt-2 border-t border-white/10">
+          <button onclick="resetEverything()"
+            class="w-full py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 font-semibold text-xs active:scale-95 transition">
+            Återställ standardtexter & spel
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== JAVASCRIPT LOGIK ==================== -->
+  <script>
+    // Specialrutor
+    const ROTATION_TILES = [7, 14, 22, 30];
+    const GRIMACE_TILES = [4, 12, 19, 28];
+    const DOUBLE_TIME_TILES = [10, 17, 20, 21, 23, 29, 31];
+    const DIAMOND_TILES = [15, 18, 25, 27];
+
+    const GRIMACES = [
+      "😮 Storögd",
+      "😘 Pussmun",
+      "😜 Räck ut tungan",
+      "😂 Skrattattack",
+      "😠 Arg",
+      "😉 Flirtig blinkning"
+    ];
+
+    // Standarddata för alla 31 rutor
+    const DEFAULT_CARDS = {
+      1: {
+        female: "Lek med händerna och fingrarna på handflatan hos den kille som slår högst på tärningen.",
+        male: "Tjejen som slår högst på tärningen leker med sina händer och fingrar på din handflata."
+      },
+      2: {
+        female: "Alla tjejer ställer upp framför killarna och gör en synkad pose eller dans.",
+        male: "Alla killar ställer upp framför tjejerna och gör en synkad pose eller dans."
+      },
+      3: {
+        female: "Du väljer en kille och stimulerar lekfullt hans hand eller arm med fötterna.",
+        male: "Du väljer en tjej som stimulerar lekfullt din hand eller arm med fötterna."
+      },
+      4: {
+        female: "Slå en grimastärning och genomför en rolig pose med killen till höger. Du bestämmer takten.",
+        male: "Slå en grimastärning och genomför en rolig pose med tjejen till höger. Tjejen bestämmer takten."
+      },
+      5: {
+        female: "Sätt dig med benen isär över en kille och låt dig bli bortskämd med en fotmassage eller klapp.",
+        male: "Lägg dig ner. Tjejen som slår högst sätter sig över dig och blir bortskämd med en fotmassage eller klapp från dig."
+      },
+      6: {
+        female: "Välj en annan tjej. Tillsammans bestämmer ni en rolig utmaning till killen till höger.",
+        male: "Välj en annan kille. Tillsammans bestämmer ni en rolig utmaning till tjejen till vänster."
+      },
+      7: {
+        female: "Byt plats med en tjej du väljer. Låt dig få en 20-sekunders high-five av den nya killen till höger. Någon räknar.",
+        male: "Byt plats med en kille du väljer. Få en 20-sekunders high-five från den nya tjejen till höger. Någon räknar."
+      },
+      8: {
+        female: "Fyra spelare skämmer bort varandra. Du väljer vilka fyra (2 tjejer, 2 killar) och vad de ska göra. Du får inte delta själv.",
+        male: "Fyra spelare skämmer bort varandra. Du väljer vilka fyra (2 tjejer, 2 killar) och vad de ska göra. Du får inte delta själv."
+      },
+      9: {
+        female: "Dina händer binds lätt bakom ryggen. Alla killar ger dig synkade high-fives eller klappar samtidigt.",
+        male: "Dina händer binds lätt bakom ryggen. Alla tjejer ger dig synkade high-fives eller klappar samtidigt."
+      },
+      10: {
+        female: "Ge båda killarna på sidorna en synkad high-five eller komplimang samtidigt. Dubbel tid.",
+        male: "Ge båda tjejerna på sidorna en synkad high-five eller komplimang samtidigt. Dubbel tid."
+      },
+      11: {
+        female: "Låt killen till vänster ge dig en high-five, men han får inte röra handen förrän timglaset är slut.",
+        male: "Ge tjejen till höger en high-five, men du får inte röra handen förrän timglaset är slut."
+      },
+      12: {
+        female: "Använd grimastärningen och genomför ställningen med killen till vänster.",
+        male: "Använd grimastärningen och genomför ställningen med tjejen till vänster."
+      },
+      13: {
+        female: "Ge två killar en high-five samtidigt. Du väljer vilka två.",
+        male: "Välj en annan kille, sedan väljer ni en tjej som ger er båda en high-five samtidigt."
+      },
+      14: {
+        female: "Byt plats med en tjej du väljer och känn efter om hon har hög energi eller är ”varm i händerna”.",
+        male: "Byt plats med en kille du väljer. Den nya tjejen till höger får du känna efter om hon har hög energi."
+      },
+      15: {
+        female: "Gör en överdriven segergest så att alla tittar på. Du får en diamant.",
+        male: "Gör en överdriven segergest så att alla tittar på. Du får en diamant."
+      },
+      16: {
+        female: "Killen som slår högst får en extra lång handmassage eller high-five av dig.",
+        male: "Tjejen som slår högst får olja in händerna och ge dig en extra lång handmassage."
+      },
+      17: {
+        female: "Ner på knä! Killarna ställer sig i en cirkel. Du ger dem high-fives, en efter en. Dubbel tid.",
+        male: "Ner på knä! Tjejerna lägger sig runt dig. Du ger dem high-fives, en efter en. Dubbel tid."
+      },
+      18: {
+        female: "Ögonbindel på! Alla killar ger dig en high-five, en efter en. Gissa rätt vem det var så får du en diamant.",
+        male: "Ögonbindel på! Alla tjejer ger dig en high-five, en efter en. Gissa rätt vem det var så får du en diamant."
+      },
+      19: {
+        female: "Använd grimastärningen med killen till höger. Du bestämmer när och hur han får röra sig.",
+        male: "Använd grimastärningen med tjejen till höger. Tjejen bestämmer när och hur du får röra dig."
+      },
+      20: {
+        female: "Stå med ögonbindel. Varje spelare får ge dig en lätt klapp eller high-five. Dubbel tid.",
+        male: "Stå med ögonbindel. Varje tjej får ge dig en lätt klapp eller high-five. Dubbel tid."
+      },
+      21: {
+        female: "Din valda partner gör en rolig pose medan du ger high-fives till alla andra killar. Dubbel tid.",
+        male: "Gör en rolig pose med din valda partner medan hon ger high-fives till alla andra. Dubbel tid."
+      },
+      22: {
+        female: "Alla tjejer roterar ett steg medurs. Den kille du landar framför får fem överdrivna high-fives av dig.",
+        male: "Alla killar roterar ett steg medurs. Den tjej du landar framför ställer sig på alla fyra (lekfullt) och du ger henne fem lätta klappar på ryggen."
+      },
+      23: {
+        female: "Ge killen till vänster en high-five samtidigt som du får en från killen till höger. Dubbel tid.",
+        male: "Ge tjejen till vänster en high-five samtidigt som tjejen till höger ger dig en. Dubbel tid."
+      },
+      24: {
+        female: "Killen mittemot dig får ”sätta på” dig en rolig hatt eller accessoar.",
+        male: "Skäm bort tjejen mittemot dig genom att sätta på henne en rolig hatt eller accessoar."
+      },
+      25: {
+        female: "Snabbt uppdrag: Ge killen som slår högst en snabb serie high-fives. Lyckas det bra får du hans diamanter.",
+        male: "Snabbt uppdrag: Tjejen som slår högst ger dig en snabb serie high-fives. Lyckas det bra får hon dina diamanter."
+      },
+      26: {
+        female: "Olja in fingrarna (eller låtsas) och ge en valfri person en lätt axel- eller ryggmassage.",
+        male: "Olja in fingrarna (eller låtsas) och ge en valfri tjej en lätt axel- eller ryggmassage."
+      },
+      27: {
+        female: "Välj två spelare som får ge dig en komplimang eller high-five. Båda får en diamant.",
+        male: "Välj två tjejer som tillsammans ger dig en komplimang eller high-five. Båda får en diamant."
+      },
+      28: {
+        female: "Använd grimastärningen med killen till vänster, men välj ut en extra spelare som du bestämmer vad den ska göra.",
+        male: "Använd grimastärningen med tjejen till vänster, men välj ut en extra spelare som du bestämmer vad den ska göra."
+      },
+      29: {
+        female: "Gruppskoj! Alla tjejer ger killen till vänster en komplimang eller high-five. Dubbel tid.",
+        male: "Gruppskoj! Alla killar ger tjejen till höger en komplimang eller high-five. Dubbel tid."
+      },
+      30: {
+        female: "Byt plats med en tjej du väljer. Få henne att stå på alla fyra (lekfullt) och ge henne fem lätta klappar. Du bestämmer intensiteten.",
+        male: "Byt plats med en kille du väljer. Få honom att stå på alla fyra (lekfullt) medan din partner ger honom fem lätta klappar. Partnern bestämmer intensiteten."
+      },
+      31: {
+        female: "Stor grupputmaning! Du får ta emot high-fives eller komplimanger från alla killar samtidigt. Du väljer hur gruppen firar dig. Dubbel tid.",
+        male: "Omvänd grupputmaning! Du får ta emot high-fives eller komplimanger från alla tjejer samtidigt. Gruppen bestämmer hur ni firar det. Dubbel tid."
+      }
+    };
+
+    const STORAGE_KEY = 'bradspel_kompanjon_v1';
+
+    let state = {
+      players: [
+        { id: 'p1', name: 'Anna', gender: 'Tjej', diamonds: 0 },
+        { id: 'p2', name: 'Erik', gender: 'Kille', diamonds: 0 },
+        { id: 'p3', name: 'Sara', gender: 'Tjej', diamonds: 0 },
+        { id: 'p4', name: 'Johan', gender: 'Kille', diamonds: 0 }
+      ],
+      currentPlayerIndex: 0,
+      baseTimeSeconds: 120,
+      cards: JSON.parse(JSON.stringify(DEFAULT_CARDS)),
+      images: {}, // tileNum -> dataURL
+      started: false
+    };
+
+    // Historik för Ångra-knapp
+    let undoStack = [];
+
+    // Timer-variabler
+    let timerInterval = null;
+    let timerTotal = 120;
+    let timerRemaining = 120;
+    let timerRunning = false;
+    let activeTile = null;
+    let activeModalGender = 'Tjej';
+
+    // ==================== INIT & LAGRING ====================
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          state = { ...state, ...parsed };
+          // Säkerställ att alla 31 kort finns
+          for (let i = 1; i <= 31; i++) {
+            if (!state.cards[i]) state.cards[i] = DEFAULT_CARDS[i];
+          }
+        }
+      } catch (e) {
+        console.warn('Kunde inte läsa localStorage', e);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        showToast('Lagringsutrymmet är fullt (minska ev. bildstorlek)');
+      }
+    }
+
+    function pushUndoSnapshot() {
+      undoStack.push(JSON.stringify({
+        players: state.players,
+        currentPlayerIndex: state.currentPlayerIndex
+      }));
+      if (undoStack.length > 20) undoStack.shift();
+      updateUndoButton();
+    }
+
+    function undoLastAction() {
+      if (undoStack.length === 0) return;
+      const last = JSON.parse(undoStack.pop());
+      state.players = last.players;
+      state.currentPlayerIndex = last.currentPlayerIndex;
+      saveState();
+      renderGameUI();
+      updateUndoButton();
+      showToast('Ångrade senaste händelsen ↩');
+    }
+
+    function updateUndoButton() {
+      const btn = document.getElementById('undoBtn');
+      if (btn) btn.disabled = undoStack.length === 0;
+    }
+
+    // ==================== SETUP-SKÄRM ====================
+    function renderSetup() {
+      const list = document.getElementById('setupPlayerList');
+      list.innerHTML = '';
+      state.players.forEach((p, idx) => {
+        const isFemale = p.gender === 'Tjej';
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between bg-deep/70 border border-white/10 rounded-xl px-3.5 py-2';
+        row.innerHTML = `
+          <div class="flex items-center gap-2.5">
+            <span class="text-lg">${isFemale ? '👩' : '👨'}</span>
+            <span class="font-semibold text-sm text-white">${escapeHtml(p.name)}</span>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${isFemale ? 'bg-coral/20 text-coral' : 'bg-blue-500/20 text-blue-300'}">${p.gender}</span>
+          </div>
+          <button onclick="removePlayer(${idx})" class="text-slate-400 hover:text-rose-400 text-sm px-2 py-1">✕</button>
+        `;
+        list.appendChild(row);
+      });
+      document.getElementById('setupTimeDisplay').textContent = formatTime(state.baseTimeSeconds);
+      document.getElementById('settingsTimeDisplay').textContent = formatTime(state.baseTimeSeconds);
+    }
+
+    function addPlayerFromSetup() {
+      const input = document.getElementById('newPlayerName');
+      const gender = document.getElementById('newPlayerGender').value;
+      const name = input.value.trim();
+      if (!name) {
+        showToast('Skriv in ett namn först!');
+        return;
+      }
+      state.players.push({
+        id: 'p_' + Date.now() + Math.random().toString(36).slice(2, 6),
+        name,
+        gender,
+        diamonds: 0
+      });
+      input.value = '';
+      saveState();
+      renderSetup();
+    }
+
+    function removePlayer(idx) {
+      state.players.splice(idx, 1);
+      if (state.currentPlayerIndex >= state.players.length) {
+        state.currentPlayerIndex = 0;
+      }
+      saveState();
+      renderSetup();
+    }
+
+    function adjustBaseTime(delta) {
+      state.baseTimeSeconds = Math.max(30, Math.min(600, state.baseTimeSeconds + delta));
+      saveState();
+      document.getElementById('setupTimeDisplay').textContent = formatTime(state.baseTimeSeconds);
+      document.getElementById('settingsTimeDisplay').textContent = formatTime(state.baseTimeSeconds);
+    }
+
+    function startGame() {
+      if (state.players.length < 2) {
+        showToast('Lägg till minst 2 spelare för att starta!');
+        return;
+      }
+      state.started = true;
+      saveState();
+      document.getElementById('setupScreen').classList.add('hidden');
+      document.getElementById('gameScreen').classList.remove('hidden');
+      renderGameUI();
+    }
+
+    function openSetupFromGame() {
+      document.getElementById('gameScreen').classList.add('hidden');
+      document.getElementById('setupScreen').classList.remove('hidden');
+      renderSetup();
+    }
+
+    // ==================== HUVUDVY / SPELSKÄRM ====================
+    function renderGameUI() {
+      if (state.players.length === 0) return;
+      const current = state.players[state.currentPlayerIndex % state.players.length];
+      const isFemale = current.gender === 'Tjej';
+
+      document.getElementById('currentPlayerName').textContent = current.name;
+      const avatar = document.getElementById('currentPlayerAvatar');
+      avatar.textContent = isFemale ? '👩' : '👨';
+      avatar.className = `w-11 h-11 rounded-2xl flex items-center justify-center text-2xl shrink-0 shadow-inner border ${isFemale ? 'bg-coral/20 border-coral/40' : 'bg-blue-500/20 border-blue-400/40'}`;
+
+      const badge = document.getElementById('currentPlayerBadge');
+      badge.textContent = current.gender;
+      badge.className = `text-[10px] font-bold px-2 py-0.5 rounded-full border ${isFemale ? 'bg-coral/20 text-coral border-coral/30' : 'bg-blue-500/20 text-blue-300 border-blue-400/30'}`;
+
+      renderScoreboard();
+      renderTilesGrid();
+      updateUndoButton();
+    }
+
+    function renderScoreboard() {
+      const container = document.getElementById('scoreboardList');
+      container.innerHTML = '';
+      state.players.forEach((p, idx) => {
+        const isActive = idx === state.currentPlayerIndex;
+        const row = document.createElement('div');
+        row.className = `flex items-center justify-between px-2.5 py-1.5 rounded-xl text-xs ${isActive ? 'bg-gold/15 border border-gold/40' : 'bg-deep/50 border border-white/5'}`;
+        row.innerHTML = `
+          <div class="flex items-center gap-1.5 min-w-0">
+            <span>${p.gender === 'Tjej' ? '👩' : '👨'}</span>
+            <span class="font-semibold truncate ${isActive ? 'text-gold' : 'text-white'}">${escapeHtml(p.name)}</span>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button onclick="changeDiamonds(${idx}, -1)" class="w-6 h-6 rounded-md bg-surfaceLight hover:bg-white/10 font-bold text-slate-300 active:scale-90">−</button>
+            <span class="font-mono font-bold text-gold min-w-[2.2rem] text-center">💎 ${p.diamonds}</span>
+            <button onclick="changeDiamonds(${idx}, 1)" class="w-6 h-6 rounded-md bg-surfaceLight hover:bg-white/10 font-bold text-gold active:scale-90">+</button>
+          </div>
+        `;
+        container.appendChild(row);
+      });
+    }
+
+    function changeDiamonds(playerIdx, delta) {
+      pushUndoSnapshot();
+      state.players[playerIdx].diamonds = Math.max(0, state.players[playerIdx].diamonds + delta);
+      saveState();
+      renderScoreboard();
+    }
+
+    function nextTurn() {
+      pushUndoSnapshot();
+      state.currentPlayerIndex = (state.currentPlayerIndex + 1) % state.players.length;
+      saveState();
+      renderGameUI();
+    }
+
+    function renderTilesGrid() {
+      const grid = document.getElementById('tilesGrid');
+      grid.innerHTML = '';
+
+      for (let i = 1; i <= 31; i++) {
+        const isRot = ROTATION_TILES.includes(i);
+        const isGrim = GRIMACE_TILES.includes(i);
+        const isDouble = DOUBLE_TIME_TILES.includes(i);
+        const isDiam = DIAMOND_TILES.includes(i);
+
+        let borderClass = 'border-white/10 hover:border-gold/50';
+        if (isDiam) borderClass = 'border-gold/60 bg-gold/10';
+        else if (isRot) borderClass = 'border-purple-500/60 bg-purple-500/10';
+        else if (isGrim) borderClass = 'border-emerald-500/60 bg-emerald-500/10';
+        else if (isDouble) borderClass = 'border-coral/60 bg-coral/10';
+
+        let icons = '';
+        if (isRot) icons += '🔄';
+        if (isGrim) icons += '🎲';
+        if (isDouble) icons += '⏱';
+        if (isDiam) icons += '💎';
+
+        const btn = document.createElement('button');
+        btn.onclick = () => openCardModal(i);
+        btn.className = `relative aspect-square rounded-2xl bg-surfaceLight/80 border ${borderClass} shadow-md flex flex-col items-center justify-center active:scale-90 transition`;
+        btn.innerHTML = `
+          <span class="text-lg sm:text-xl font-extrabold text-white">${i}</span>
+          ${icons ? `<span class="text-[11px] mt-0.5 leading-none">${icons}</span>` : ''}
+        `;
+        grid.appendChild(btn);
+      }
+    }
+
+    // ==================== SLUMPTÄRNING ====================
+    function rollDice() {
+      const btn = document.getElementById('diceBtn');
+      const txt = document.getElementById('diceResultText');
+      btn.classList.remove('animate-dice');
+      void btn.offsetWidth; // trigger reflow
+      btn.classList.add('animate-dice');
+
+      const faces = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
+      const val = Math.floor(Math.random() * 6) + 1;
+      setTimeout(() => {
+        btn.textContent = faces[val - 1];
+        txt.innerHTML = `Du slog en <span class="text-gold font-extrabold text-sm">${val}:a</span>!`;
+      }, 220);
+    }
+
+    // ==================== UPPDRAGSKORT (POPUP) ====================
+    function openCardModal(tileNum) {
+      activeTile = tileNum;
+      const current = state.players[state.currentPlayerIndex];
+      activeModalGender = current.gender;
+
+      document.getElementById('modalTileNumber').textContent = tileNum;
+      document.getElementById('btnCurrentName').textContent = current.name;
+
+      // Uppdatera bild
+      updateModalImage(tileNum);
+
+      // Badges
+      const badgesEl = document.getElementById('modalBadges');
+      badgesEl.innerHTML = '';
+      if (ROTATION_TILES.includes(tileNum)) {
+        badgesEl.innerHTML += `<span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/40">🔄 Action / Rotation</span>`;
+      }
+      if (GRIMACE_TILES.includes(tileNum)) {
+        badgesEl.innerHTML += `<span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">🎲 Grimastärning</span>`;
+      }
+      if (DOUBLE_TIME_TILES.includes(tileNum)) {
+        const dt = formatTime(state.baseTimeSeconds * 2);
+        badgesEl.innerHTML += `<span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-coral/20 text-coral border border-coral/40">⏱ Dubbel tid (${dt})</span>`;
+      }
+      if (DIAMOND_TILES.includes(tileNum)) {
+        badgesEl.innerHTML += `<span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-gold/20 text-gold border border-gold/40">💎 Diamant-uppdrag</span>`;
+      }
+
+      // Grimastärning box
+      const grimBox = document.getElementById('grimaceBox');
+      if (GRIMACE_TILES.includes(tileNum)) {
+        grimBox.classList.remove('hidden');
+        document.getElementById('grimaceResult').textContent = 'Tryck för att slå!';
+      } else {
+        grimBox.classList.add('hidden');
+      }
+
+      // Fyll select för att ge diamant till annan spelare
+      const giftSelect = document.getElementById('giftPlayerSelect');
+      giftSelect.innerHTML = '';
+      state.players.forEach((p, idx) => {
+        if (idx === state.currentPlayerIndex) return;
+        const opt = document.createElement('option');
+        opt.value = idx;
+        opt.textContent = p.name;
+        giftSelect.appendChild(opt);
+      });
+
+      // Ställ in text & könstoggle
+      updateModalGenderUI();
+
+      // Ställ in timer
+      const isDouble = DOUBLE_TIME_TILES.includes(tileNum);
+      timerTotal = isDouble ? state.baseTimeSeconds * 2 : state.baseTimeSeconds;
+      document.getElementById('timerMultiplierBadge').classList.toggle('hidden', !isDouble);
+      resetTimer();
+
+      const modal = document.getElementById('cardModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeCardModal() {
+      stopTimer();
+      const modal = document.getElementById('cardModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function updateModalImage(tileNum) {
+      const img = document.getElementById('modalImage');
+      const placeholder = document.getElementById('modalImagePlaceholder');
+      const dataUrl = state.images[tileNum];
+      if (dataUrl) {
+        img.src = dataUrl;
+        img.classList.remove('hidden');
+        placeholder.classList.add('hidden');
+      } else {
+        img.classList.add('hidden');
+        placeholder.classList.remove('hidden');
+        const icon = DIAMOND_TILES.includes(tileNum) ? '💎' :
+                     ROTATION_TILES.includes(tileNum) ? '🔄' :
+                     GRIMACE_TILES.includes(tileNum) ? '🎲' : '✨';
+        document.getElementById('modalPlaceholderIcon').textContent = icon;
+      }
+    }
+
+    function setModalGender(gender) {
+      activeModalGender = gender;
+      updateModalGenderUI();
+    }
+
+    function updateModalGenderUI() {
+      const fBtn = document.getElementById('toggleFemaleBtn');
+      const mBtn = document.getElementById('toggleMaleBtn');
+      const card = state.cards[activeTile] || DEFAULT_CARDS[activeTile];
+
+      if (activeModalGender === 'Tjej') {
+        fBtn.className = 'flex-1 py-1.5 rounded-lg text-xs font-bold bg-coral text-white shadow transition';
+        mBtn.className = 'flex-1 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition';
+        document.getElementById('modalMissionText').textContent = card.female;
+      } else {
+        mBtn.className = 'flex-1 py-1.5 rounded-lg text-xs font-bold bg-blue-500 text-white shadow transition';
+        fBtn.className = 'flex-1 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition';
+        document.getElementById('modalMissionText').textContent = card.male;
+      }
+    }
+
+    function rollGrimace() {
+      const pick = GRIMACES[Math.floor(Math.random() * GRIMACES.length)];
+      document.getElementById('grimaceResult').textContent = pick;
+      if (navigator.vibrate) navigator.vibrate(40);
+    }
+
+    function giveDiamondToCurrent() {
+      changeDiamonds(state.currentPlayerIndex, 1);
+      showToast(`+1 💎 till ${state.players[state.currentPlayerIndex].name}!`);
+    }
+
+    function giftDiamondToSelected() {
+      const sel = document.getElementById('giftPlayerSelect');
+      if (!sel.value) return;
+      const idx = parseInt(sel.value, 10);
+      changeDiamonds(idx, 1);
+      showToast(`+1 💎 till ${state.players[idx].name}!`);
+    }
+
+    function completeCardAndNext() {
+      closeCardModal();
+      nextTurn();
+    }
+
+    // ==================== TIMER / TIMGLAS ====================
+    function toggleTimer() {
+      if (timerRunning) {
+        stopTimer();
+      } else {
+        if (timerRemaining <= 0) timerRemaining = timerTotal;
+        timerRunning = true;
+        document.getElementById('timerToggleBtn').textContent = 'Pausa';
+        timerInterval = setInterval(() => {
+          timerRemaining--;
+          updateTimerUI();
+          if (timerRemaining <= 0) {
+            stopTimer();
+            playBeep();
+            if (navigator.vibrate) navigator.vibrate([200, 100, 200, 100, 300]);
+            showToast('⏰ Tiden är slut!');
+          }
+        }, 1000);
+      }
+    }
+
+    function stopTimer() {
+      timerRunning = false;
+      if (timerInterval) clearInterval(timerInterval);
+      timerInterval = null;
+      const btn = document.getElementById('timerToggleBtn');
+      if (btn) btn.textContent = timerRemaining <= 0 ? 'Starta om' : 'Starta tid';
+    }
+
+    function resetTimer() {
+      stopTimer();
+      timerRemaining = timerTotal;
+      updateTimerUI();
+    }
+
+    function updateTimerUI() {
+      document.getElementById('timerDisplay').textContent = formatTime(timerRemaining);
+      const pct = timerTotal > 0 ? Math.max(0, (timerRemaining / timerTotal) * 100) : 0;
+      document.getElementById('timerProgressBar').style.width = pct + '%';
+    }
+
+    function playBeep() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(660, ctx.currentTime);
+        gain.gain.setValueAtTime(0.25, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.6);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.6);
+      } catch (e) {}
+    }
+
+    // ==================== BILDUPPLADDNING ====================
+    function handleQuickImageUpload(event) {
+      const file = event.target.files[0];
+      if (!file || !activeTile) return;
+      readImageAsDataURL(file, (dataUrl) => {
+        state.images[activeTile] = dataUrl;
+        saveState();
+        updateModalImage(activeTile);
+        showToast('Bild sparad för ruta ' + activeTile + ' 📷');
+      });
+    }
+
+    function handleEditorImageUpload(event) {
+      const file = event.target.files[0];
+      const tileNum = parseInt(document.getElementById('editTileSelect').value, 10);
+      if (!file || !tileNum) return;
+      readImageAsDataURL(file, (dataUrl) => {
+        state.images[tileNum] = dataUrl;
+        saveState();
+        updateEditorImagePreview(tileNum);
+        showToast('Bild sparad för ruta ' + tileNum);
+      });
+    }
+
+    function readImageAsDataURL(file, callback) {
+      const reader = new FileReader();
+      reader.onload = (e) => callback(e.target.result);
+      reader.readAsDataURL(file);
+    }
+
+    // ==================== INSTÄLLNINGAR / ADMIN ====================
+    function openSettings() {
+      const sel = document.getElementById('editTileSelect');
+      if (sel.options.length === 0) {
+        for (let i = 1; i <= 31; i++) {
+          const opt = document.createElement('option');
+          opt.value = i;
+          opt.textContent = `Ruta ${i}`;
+          sel.appendChild(opt);
+        }
+      }
+      document.getElementById('settingsTimeDisplay').textContent = formatTime(state.baseTimeSeconds);
+      loadTileIntoEditor();
+      const modal = document.getElementById('settingsModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeSettings() {
+      const modal = document.getElementById('settingsModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function loadTileIntoEditor() {
+      const tileNum = parseInt(document.getElementById('editTileSelect').value, 10);
+      const card = state.cards[tileNum] || DEFAULT_CARDS[tileNum];
+      document.getElementById('editFemaleText').value = card.female;
+      document.getElementById('editMaleText').value = card.male;
+      updateEditorImagePreview(tileNum);
+    }
+
+    function updateEditorImagePreview(tileNum) {
+      const img = document.getElementById('editImagePreview');
+      const ph = document.getElementById('editImagePlaceholder');
+      if (state.images[tileNum]) {
+        img.src = state.images[tileNum];
+        img.classList.remove('hidden');
+        ph.classList.add('hidden');
+      } else {
+        img.classList.add('hidden');
+        ph.classList.remove('hidden');
+      }
+    }
+
+    function removeEditorImage() {
+      const tileNum = parseInt(document.getElementById('editTileSelect').value, 10);
+      delete state.images[tileNum];
+      saveState();
+      updateEditorImagePreview(tileNum);
+      showToast('Bild borttagen');
+    }
+
+    function saveTileEdits() {
+      const tileNum = parseInt(document.getElementById('editTileSelect').value, 10);
+      state.cards[tileNum] = {
+        female: document.getElementById('editFemaleText').value.trim(),
+        male: document.getElementById('editMaleText').value.trim()
+      };
+      saveState();
+      showToast(`Ruta ${tileNum} sparad! ✅`);
+    }
+
+    function resetEverything() {
+      localStorage.removeItem(STORAGE_KEY);
+      state = {
+        players: [
+          { id: 'p1', name: 'Anna', gender: 'Tjej', diamonds: 0 },
+          { id: 'p2', name: 'Erik', gender: 'Kille', diamonds: 0 },
+          { id: 'p3', name: 'Sara', gender: 'Tjej', diamonds: 0 },
+          { id: 'p4', name: 'Johan', gender: 'Kille', diamonds: 0 }
+        ],
+        currentPlayerIndex: 0,
+        baseTimeSeconds: 120,
+        cards: JSON.parse(JSON.stringify(DEFAULT_CARDS)),
+        images: {},
+        started: false
+      };
+      undoStack = [];
+      closeSettings();
+      document.getElementById('gameScreen').classList.add('hidden');
+      document.getElementById('setupScreen').classList.remove('hidden');
+      renderSetup();
+      showToast('Spelet och texterna har återställts');
+    }
+
+    // ==================== HJÄLPFUNKTIONER ====================
+    function formatTime(sec) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      document.getElementById('toastText').textContent = msg;
+      t.classList.remove('opacity-0', '-translate-y-2');
+      t.classList.add('opacity-100', 'translate-y-0');
+      setTimeout(() => {
+        t.classList.add('opacity-0', '-translate-y-2');
+        t.classList.remove('opacity-100', 'translate-y-0');
+      }, 2200);
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    // Starta appen
+    loadState();
+    renderSetup();
+    if (state.started && state.players.length >= 2) {
+      document.getElementById('setupScreen').classList.add('hidden');
+      document.getElementById('gameScreen').classList.remove('hidden');
+      renderGameUI();
+    }
+  </script>
+</body>
+</html>

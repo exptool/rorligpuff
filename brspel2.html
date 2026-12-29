@@ -1,0 +1,1756 @@
+<!DOCTYPE html>
+<html lang="sv" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Spelkväll</title>
+  <style>
+    /* Theme Variables: Default Dark Mode */
+    :root {
+      --bg: #0f0d16;
+      --surface: #1b1726;
+      --surface-2: #262136;
+      --text: #f5f3fa;
+      --muted: #9e97b2;
+      --border: rgba(255, 255, 255, 0.09);
+      --accent: #f0b45c;
+      --accent-text: #1a1206;
+      --female: #ff6b8b;
+      --male: #5da9ff;
+      --rot: #38bdf8;
+      --grima: #4ade80;
+      --double: #f59e0b;
+      --diamond: #c084fc;
+      --danger: #f87171;
+      --radius: 14px;
+    }
+
+    /* Light Mode Variables */
+    [data-theme="light"] {
+      --bg: #f6f4f9;
+      --surface: #ffffff;
+      --surface-2: #ece8f3;
+      --text: #1b1626;
+      --muted: #665e78;
+      --border: rgba(27, 22, 38, 0.12);
+      --accent: #d99124;
+      --accent-text: #ffffff;
+      --female: #e11d48;
+      --male: #2563eb;
+      --rot: #0284c7;
+      --grima: #16a34a;
+      --double: #d97706;
+      --diamond: #7e22ce;
+      --danger: #dc2626;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      height: 100%;
+      overflow-x: hidden;
+    }
+
+    .app {
+      max-width: 440px;
+      margin: 0 auto;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      padding: 8px 10px 10px;
+    }
+
+    /* Header */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .logo-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--accent);
+      display: grid;
+      place-items: center;
+      padding: 0;
+      overflow: hidden;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .logo-btn img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .app-title {
+      font-size: 16px;
+      font-weight: 800;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      cursor: pointer;
+      letter-spacing: -0.01em;
+    }
+
+    /* Compact Top Tabs */
+    .tabs {
+      display: flex;
+      gap: 3px;
+      background: var(--surface);
+      padding: 3px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .tab-btn {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 11px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .tab-btn.active {
+      background: var(--accent);
+      color: var(--accent-text);
+    }
+
+    /* Views */
+    .view {
+      display: none;
+      flex: 1;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .view.active {
+      display: flex;
+    }
+
+    /* Controls */
+    button {
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      transition: transform 0.1s ease, opacity 0.15s;
+    }
+
+    .btn:active {
+      transform: scale(0.96);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: var(--accent-text);
+      border-color: transparent;
+      font-weight: 700;
+    }
+
+    .btn-danger {
+      color: var(--danger);
+      border-color: rgba(248, 113, 113, 0.35);
+      background: transparent;
+    }
+
+    .btn-sm {
+      padding: 6px 9px;
+      font-size: 12px;
+      border-radius: 8px;
+    }
+
+    .input {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 14px;
+      outline: none;
+      width: 100%;
+    }
+
+    .input:focus {
+      border-color: var(--accent);
+    }
+
+    /* Gender Icon Toggle Button */
+    .gender-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      display: grid;
+      place-items: center;
+      padding: 0;
+      flex-shrink: 0;
+    }
+
+    .gender-btn.f {
+      color: var(--female);
+      border-color: rgba(255, 107, 139, 0.35);
+    }
+
+    .gender-btn.m {
+      color: var(--male);
+      border-color: rgba(93, 169, 255, 0.35);
+    }
+
+    /* Start Screen */
+    .start-box {
+      margin-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+    }
+
+    .add-row {
+      display: flex;
+      gap: 6px;
+    }
+
+    .player-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .player-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 6px 8px;
+    }
+
+    .player-item.is-turn {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent) inset;
+    }
+
+    .player-name {
+      flex: 1;
+      font-size: 14px;
+      font-weight: 600;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .player-diamonds {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--diamond);
+      display: flex;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .order-btns {
+      display: flex;
+      gap: 3px;
+    }
+
+    .icon-btn {
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 12px;
+      display: grid;
+      place-items: center;
+      padding: 0;
+    }
+
+    .icon-btn:disabled {
+      opacity: 0.3;
+      pointer-events: none;
+    }
+
+    /* Game View (Fits on mobile screen without vertical scroll) */
+    #view-game {
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 6px;
+      overflow: hidden;
+      height: calc(100dvh - 58px);
+    }
+
+    .turn-bar {
+      display: flex;
+      align-items: stretch;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .turn-next-btn {
+      flex: 1.35;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--accent);
+      color: var(--accent-text);
+      border: 0;
+      border-radius: 14px;
+      padding: 10px 12px;
+      min-height: 66px;
+      text-align: left;
+      font-weight: 800;
+      font-size: 16px;
+      min-width: 0;
+      box-shadow: 0 6px 18px rgba(240, 180, 92, 0.25);
+    }
+
+    .turn-next-btn .sub {
+      font-size: 10px;
+      opacity: 0.85;
+      font-weight: 800;
+      display: block;
+      line-height: 1.1;
+      letter-spacing: 0.06em;
+    }
+
+    .turn-next-btn .who {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: block;
+      line-height: 1.2;
+      font-size: 17px;
+    }
+
+    .dice-btn {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: var(--surface);
+      color: var(--text);
+      border: 1.5px solid var(--accent);
+      border-radius: 14px;
+      padding: 8px 10px;
+      min-height: 66px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+      flex-shrink: 0;
+    }
+
+    .dice-meta {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      line-height: 1.1;
+    }
+
+    .dice-meta .dice-sub {
+      font-size: 10px;
+      font-weight: 800;
+      color: var(--muted);
+      letter-spacing: 0.05em;
+    }
+
+    .dice-meta .dice-num {
+      font-size: 20px;
+      font-weight: 900;
+      color: var(--accent);
+    }
+
+    .dice-face {
+      width: 38px;
+      height: 38px;
+      border-radius: 9px;
+      background: var(--surface-2);
+      border: 1.5px solid var(--border);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    @keyframes diceSpin {
+      0% { transform: scale(1) rotate(0deg); }
+      20% { transform: scale(1.14) rotate(22deg); }
+      45% { transform: scale(0.95) rotate(-18deg); }
+      70% { transform: scale(1.12) rotate(14deg); }
+      100% { transform: scale(1) rotate(0deg); }
+    }
+
+    .dice-rolling .dice-face {
+      animation: diceSpin 0.22s linear infinite;
+      border-color: var(--accent);
+    }
+
+    .undo-side-btn {
+      width: 40px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      font-size: 17px;
+      display: grid;
+      place-items: center;
+      padding: 0;
+      flex-shrink: 0;
+    }
+
+    .grid-wrap {
+      flex: 1;
+      display: flex;
+      align-items: stretch;
+      justify-content: center;
+      min-height: 0;
+    }
+
+    .board-grid {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      grid-auto-rows: 1fr;
+      gap: 6px;
+    }
+
+    .tile-btn {
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 17px;
+      font-weight: 800;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      min-height: 44px;
+      transition: transform 0.1s;
+    }
+
+    .tile-btn:active {
+      transform: scale(0.93);
+    }
+
+    .tile-btn.t-rot {
+      border-color: var(--rot);
+      box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.22);
+    }
+
+    .tile-btn.t-grima {
+      border-color: var(--grima);
+      box-shadow: inset 0 0 0 1px rgba(74, 222, 128, 0.22);
+    }
+
+    .tile-btn.t-double {
+      border-color: var(--double);
+      box-shadow: inset 0 0 0 1px rgba(245, 158, 11, 0.2);
+    }
+
+    .tile-btn.t-diamond {
+      border-color: var(--diamond);
+      box-shadow: inset 0 0 0 1px rgba(192, 132, 252, 0.22);
+    }
+
+    .tile-btn.visited {
+      opacity: 0.45;
+    }
+
+    .tile-dot {
+      position: absolute;
+      bottom: 4px;
+      right: 5px;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+    }
+
+    .dot-rot { background: var(--rot); }
+    .dot-grima { background: var(--grima); }
+    .dot-double { background: var(--double); }
+    .dot-diamond { background: var(--diamond); }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px 10px;
+      padding: 5px 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 11px;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+
+    .leg-item {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .leg-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    /* Admin View */
+    #view-admin {
+      gap: 12px;
+      padding: 10px 0 24px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .card-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin: 0;
+    }
+
+    .row-between {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .tiles-scroll {
+      max-height: 440px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-right: 4px;
+    }
+
+    .admin-tile {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px;
+      display: flex;
+      gap: 8px;
+    }
+
+    .admin-thumb {
+      width: 64px;
+      height: 64px;
+      border-radius: 9px;
+      object-fit: cover;
+      flex-shrink: 0;
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .admin-fields {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .admin-fields textarea {
+      width: 100%;
+      min-height: 44px;
+      resize: vertical;
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 5px;
+      font-size: 11px;
+      font-family: inherit;
+    }
+
+    /* Drag handle & Dragging states */
+    .drag-handle {
+      width: 22px;
+      height: 30px;
+      display: grid;
+      place-items: center;
+      color: var(--muted);
+      font-size: 16px;
+      cursor: grab;
+      user-select: none;
+      touch-action: none;
+      flex-shrink: 0;
+    }
+
+    .drag-handle:active {
+      cursor: grabbing;
+      color: var(--accent);
+    }
+
+    .player-item.dragging {
+      opacity: 0.45;
+      border-color: var(--accent);
+      border-style: dashed;
+    }
+
+    .player-item.drag-over {
+      border-color: var(--accent);
+      box-shadow: 0 -2px 0 0 var(--accent);
+    }
+
+    /* Hourglass stepper */
+    .stepper {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .stepper-val {
+      min-width: 58px;
+      text-align: center;
+      font-size: 15px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: var(--accent);
+    }
+
+    /* Mission Modal - small 1:1 image in corner + large readable text */
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 6, 14, 0.84);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      z-index: 50;
+    }
+
+    .modal-bg.open {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 400px;
+      max-height: 92dvh;
+      overflow-y: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .modal-top-grid {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+    }
+
+    .modal-img-wrap {
+      position: relative;
+      width: 106px;
+      height: 106px;
+      aspect-ratio: 1 / 1;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      flex-shrink: 0;
+    }
+
+    .modal-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .modal-img-upload {
+      position: absolute;
+      bottom: 4px;
+      right: 4px;
+      background: rgba(15, 13, 22, 0.82);
+      color: #f0b45c;
+      border: 1px solid rgba(240, 180, 92, 0.5);
+      border-radius: 999px;
+      font-size: 9px;
+      font-weight: 700;
+      padding: 2px 7px;
+      cursor: pointer;
+    }
+
+    .modal-top-info {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .badge {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+
+    .mission-text {
+      font-size: 20px;
+      line-height: 1.42;
+      font-weight: 600;
+      background: var(--surface-2);
+      padding: 14px 15px;
+      border-radius: 14px;
+      margin: 0;
+      border: 1px solid var(--border);
+    }
+
+    .gender-toggle {
+      display: flex;
+      gap: 5px;
+    }
+
+    .gender-toggle .btn {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 5px 6px;
+      font-size: 12px;
+    }
+
+    .gender-toggle .btn.active-f {
+      border-color: var(--female);
+      color: var(--female);
+      background: rgba(255, 107, 139, 0.12);
+    }
+
+    .gender-toggle .btn.active-m {
+      border-color: var(--male);
+      color: var(--male);
+      background: rgba(93, 169, 255, 0.12);
+    }
+
+    .timer-box {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      background: var(--surface-2);
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+
+    .timer-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .timer-display {
+      font-size: 26px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: var(--accent);
+      line-height: 1;
+    }
+
+    .timer-track {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--surface);
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .timer-fill {
+      height: 100%;
+      width: 100%;
+      background: var(--accent);
+      border-radius: 999px;
+      transition: width 0.35s linear;
+    }
+
+    .grima-box {
+      background: rgba(74, 222, 128, 0.12);
+      border: 1px solid rgba(74, 222, 128, 0.35);
+      border-radius: 12px;
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    /* Toast Message */
+    .toast {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--accent);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+      z-index: 90;
+      max-width: 90%;
+      text-align: center;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    .toast.show {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- HEADER -->
+    <header class="topbar">
+      <div class="brand">
+        <button class="logo-btn" id="logoBtn" title="Byt bild/logga">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+          </svg>
+        </button>
+        <div class="app-title" id="appTitle" title="Klicka för att byta namn">Spelkväll</div>
+      </div>
+      <nav class="tabs" id="topTabs" style="display:none;">
+        <button class="tab-btn active" data-tab="game">Spel</button>
+        <button class="tab-btn" data-tab="admin">Admin</button>
+      </nav>
+    </header>
+    <input type="file" id="logoInput" accept="image/*" hidden>
+
+    <!-- START SCREEN -->
+    <section class="view active" id="view-start">
+      <div class="start-box">
+        <div class="add-row">
+          <input class="input" id="startNameInput" placeholder="Lägg till spelare..." maxlength="24">
+          <button class="btn btn-primary" id="startAddBtn" style="min-width:44px;">+</button>
+        </div>
+        <div class="player-list" id="startPlayerList"></div>
+        <div style="margin-top:auto; padding-top:8px;">
+          <button class="btn btn-primary" style="width:100%; padding:12px; font-size:15px;" id="startGameBtn">
+            Starta spelet
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- GAME VIEW ("Spel") -->
+    <section class="view" id="view-game">
+      <div class="turn-bar">
+        <button class="turn-next-btn" id="nextTurnBtn" title="Tryck för nästa spelare">
+          <span id="turnIcon"></span>
+          <span style="min-width:0; flex:1;">
+            <span class="sub">NÄSTA TUR</span>
+            <span class="who" id="turnName">-</span>
+          </span>
+        </button>
+        <button class="dice-btn" id="diceBtn" title="Slå tärning 1–6">
+          <span class="dice-face" id="diceFace"></span>
+          <span class="dice-meta">
+            <span class="dice-sub">SLÅ</span>
+            <span class="dice-num" id="diceVal">-</span>
+          </span>
+        </button>
+        <button class="undo-side-btn" id="undoBtn" title="Ångra">↩</button>
+      </div>
+
+      <div class="grid-wrap">
+        <div class="board-grid" id="boardGrid"></div>
+      </div>
+
+      <div class="legend">
+        <span class="leg-item"><i class="leg-dot dot-rot"></i>Rotation</span>
+        <span class="leg-item"><i class="leg-dot dot-grima"></i>Grimastärning</span>
+        <span class="leg-item"><i class="leg-dot dot-double"></i>Dubbel tid</span>
+        <span class="leg-item"><i class="leg-dot dot-diamond"></i>Diamant</span>
+      </div>
+    </section>
+
+    <!-- ADMIN VIEW ("Admin") -->
+    <section class="view" id="view-admin">
+      <div class="card">
+        <h3 class="card-title">Utseende & Tid</h3>
+        <div class="row-between">
+          <span style="font-size:13px;">Tema</span>
+          <button class="btn btn-sm" id="themeToggleBtn">Växla till ljust läge</button>
+        </div>
+        <div class="row-between">
+          <span style="font-size:13px;">Spelnamn</span>
+          <input class="input" id="adminTitleInput" style="width:180px; padding:6px 8px;">
+        </div>
+        <div class="row-between">
+          <div>
+            <div style="font-size:13px; font-weight:600;">Timglas (normaltid)</div>
+            <div style="font-size:11px; color:var(--muted);" id="doubleTimeHint">Dubbel tid: 4:00</div>
+          </div>
+          <div class="stepper">
+            <button class="btn btn-sm" id="timeMinusBtn" style="min-width:34px; font-size:15px;">−</button>
+            <span class="stepper-val" id="baseTimeDisplay">2:00</span>
+            <button class="btn btn-sm" id="timePlusBtn" style="min-width:34px; font-size:15px;">+</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row-between">
+          <h3 class="card-title">Spelare & Ordning</h3>
+          <button class="btn btn-sm btn-danger" id="resetGameBtn">Starta om</button>
+        </div>
+        <div class="add-row">
+          <input class="input" id="adminNameInput" placeholder="Nytt namn..." maxlength="24">
+          <button class="btn btn-primary btn-sm" id="adminAddBtn">Lägg till</button>
+        </div>
+        <div class="player-list" id="adminPlayerList"></div>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title">Alla 31 rutor (bilder & text)</h3>
+        <div class="tiles-scroll" id="adminTilesList"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- MISSION MODAL -->
+  <div class="modal-bg" id="missionModal">
+    <div class="modal">
+      <div class="modal-top-grid">
+        <div class="modal-img-wrap">
+          <img class="modal-img" id="modalImg" alt="Uppdragsbild">
+          <label class="modal-img-upload">
+            Byt bild
+            <input type="file" id="modalImgInput" accept="image/*" hidden>
+          </label>
+        </div>
+        <div class="modal-top-info">
+          <div class="modal-head">
+            <strong style="font-size:19px;" id="modalTitle">Ruta 1</strong>
+            <button class="btn btn-sm" id="closeModalBtn">Stäng</button>
+          </div>
+          <div class="badges" id="modalBadges"></div>
+          <div class="gender-toggle">
+            <button class="btn btn-sm" id="modalBtnF"></button>
+            <button class="btn btn-sm" id="modalBtnM"></button>
+          </div>
+        </div>
+      </div>
+
+      <p class="mission-text" id="modalText"></p>
+
+      <div class="grima-box" id="grimaBox" style="display:none;">
+        <span style="font-size:13px; font-weight:700;" id="grimaText">Grimastärning redo</span>
+        <button class="btn btn-sm btn-primary" id="grimaRollBtn">Slå</button>
+      </div>
+
+      <div class="timer-box">
+        <div class="timer-top">
+          <div class="timer-display" id="timerDisplay">2:00</div>
+          <div style="display:flex; gap:5px;">
+            <button class="btn btn-sm btn-primary" id="timerStartBtn">Start</button>
+            <button class="btn btn-sm" id="timerResetBtn">Noll</button>
+          </div>
+        </div>
+        <div class="timer-track">
+          <div class="timer-fill" id="timerFill"></div>
+        </div>
+      </div>
+
+      <div class="row-between">
+        <button class="btn btn-sm" id="giveDiamondBtn">+1 Diamant till <span id="diamondTargetName"></span></button>
+        <button class="btn btn-sm btn-primary" id="doneTileBtn">Klar / Nästa</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // Clean inline SVG icons for Female / Male
+    const SVG_F = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="8" r="5"/><path d="M12 13v8M9 18h6"/></svg>`;
+    const SVG_M = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="14" r="5"/><path d="M19 5l-5.4 5.4M15 5h4v4"/></svg>`;
+
+    // Special tile categories
+    const ROT_TILES = new Set([7, 14, 22, 30]);
+    const GRIMA_TILES = new Set([4, 12, 19, 28]);
+    const DOUBLE_TILES = new Set([10, 17, 20, 21, 23, 29, 31]);
+    const DIAMOND_TILES = new Set([15, 18, 25, 27]);
+    const GRIMA_FACES = ["Busig blinkning", "Dramatisk min", "Bredaste leendet", "Förvånad blick", "Pussmun", "Cool pokerface"];
+
+    // All 31 Swedish mission texts
+    const DEFAULT_MISSIONS = {
+      1: { f: "Lek med händerna och fingrarna på handflatan hos den kille som slår högst på tärningen.", m: "Tjejen som slår högst på tärningen leker med sina händer och fingrar på din handflata." },
+      2: { f: "Alla tjejer ställer upp framför killarna och gör en synkad pose eller dans.", m: "Alla killar ställer upp framför tjejerna och gör en synkad pose eller dans." },
+      3: { f: "Du väljer en kille och stimulerar lekfullt hans hand eller arm med fötterna.", m: "Du väljer en tjej som stimulerar lekfullt din hand eller arm med fötterna." },
+      4: { f: "Slå grimastärningen och genomför en rolig pose med killen till höger. Du bestämmer takten.", m: "Slå grimastärningen och genomför en rolig pose med tjejen till höger. Tjejen bestämmer takten." },
+      5: { f: "Sätt dig med benen isär över en kille och låt dig bli bortskämd med en fotmassage eller klapp.", m: "Lägg dig ner. Tjejen som slår högst sätter sig över dig och blir bortskämd med en fotmassage eller klapp från dig." },
+      6: { f: "Välj en annan tjej. Tillsammans bestämmer ni en rolig utmaning till killen till höger.", m: "Välj en annan kille. Tillsammans bestämmer ni en rolig utmaning till tjejen till vänster." },
+      7: { f: "Byt plats med en tjej du väljer. Låt dig få en 20-sekunders high-five av den nya killen till höger. Någon räknar.", m: "Byt plats med en kille du väljer. Få en 20-sekunders high-five från den nya tjejen till höger. Någon räknar." },
+      8: { f: "Fyra spelare skämmer bort varandra. Du väljer vilka fyra (2 tjejer, 2 killar) och vad de ska göra. Du får inte delta själv.", m: "Fyra spelare skämmer bort varandra. Du väljer vilka fyra (2 tjejer, 2 killar) och vad de ska göra. Du får inte delta själv." },
+      9: { f: "Dina händer binds lätt bakom ryggen. Alla killar ger dig synkade high-fives eller klappar samtidigt.", m: "Dina händer binds lätt bakom ryggen. Alla tjejer ger dig synkade high-fives eller klappar samtidigt." },
+      10: { f: "Ge båda killarna på sidorna en synkad high-five eller komplimang samtidigt. Dubbel tid.", m: "Ge båda tjejerna på sidorna en synkad high-five eller komplimang samtidigt. Dubbel tid." },
+      11: { f: "Låt killen till vänster ge dig en high-five, men han får inte röra handen förrän timglaset är slut.", m: "Ge tjejen till höger en high-five, men du får inte röra handen förrän timglaset är slut." },
+      12: { f: "Använd grimastärningen och genomför ställningen med killen till vänster.", m: "Använd grimastärningen och genomför ställningen med tjejen till vänster." },
+      13: { f: "Ge två killar en high-five samtidigt. Du väljer vilka två.", m: "Välj en annan kille, sedan väljer ni en tjej som ger er båda en high-five samtidigt." },
+      14: { f: "Byt plats med en tjej du väljer och känn efter om hon har hög energi eller är ”varm i händerna”.", m: "Byt plats med en kille du väljer. Den nya tjejen till höger får du känna efter om hon har hög energi." },
+      15: { f: "Gör en överdriven segergest så att alla tittar på. Du får en diamant.", m: "Gör en överdriven segergest så att alla tittar på. Du får en diamant." },
+      16: { f: "Killen som slår högst får en extra lång handmassage eller high-five av dig.", m: "Tjejen som slår högst får olja in händerna och ge dig en extra lång handmassage." },
+      17: { f: "Ner på knä! Killarna ställer sig i en cirkel. Du ger dem high-fives, en efter en. Dubbel tid.", m: "Ner på knä! Tjejerna lägger sig runt dig. Du ger dem high-fives, en efter en. Dubbel tid." },
+      18: { f: "Ögonbindel på! Alla killar ger dig en high-five, en efter en. Gissa rätt vem det var så får du en diamant.", m: "Ögonbindel på! Alla tjejer ger dig en high-five, en efter en. Gissa rätt vem det var så får du en diamant." },
+      19: { f: "Använd grimastärningen med killen till höger. Du bestämmer när och hur han får röra sig.", m: "Använd grimastärningen med tjejen till höger. Tjejen bestämmer när och hur du får röra dig." },
+      20: { f: "Stå med ögonbindel. Varje spelare får ge dig en lätt klapp eller high-five. Dubbel tid.", m: "Stå med ögonbindel. Varje tjej får ge dig en lätt klapp eller high-five. Dubbel tid." },
+      21: { f: "Din valda partner gör en rolig pose medan du ger high-fives till alla andra killar. Dubbel tid.", m: "Gör en rolig pose med din valda partner medan hon ger high-fives till alla andra. Dubbel tid." },
+      22: { f: "Alla tjejer roterar ett steg medurs. Den kille du landar framför får fem överdrivna high-fives av dig.", m: "Alla killar roterar ett steg medurs. Den tjej du landar framför ställer sig på alla fyra (lekfullt) och du ger henne fem lätta klappar på ryggen." },
+      23: { f: "Ge killen till vänster en high-five samtidigt som du får en från killen till höger. Dubbel tid.", m: "Ge tjejen till vänster en high-five samtidigt som tjejen till höger ger dig en. Dubbel tid." },
+      24: { f: "Killen mittemot dig får ”sätta på” dig en rolig hatt eller accessoar.", m: "Skäm bort tjejen mittemot dig genom att sätta på henne en rolig hatt eller accessoar." },
+      25: { f: "Snabbt uppdrag: Ge killen som slår högst en snabb serie high-fives. Lyckas det bra får du hans diamanter.", m: "Snabbt uppdrag: Tjejen som slår högst ger dig en snabb serie high-fives. Lyckas det bra får hon dina diamanter." },
+      26: { f: "Olja in fingrarna (eller låtsas) och ge en valfri person en lätt axel- eller ryggmassage.", m: "Olja in fingrarna (eller låtsas) och ge en valfri tjej en lätt axel- eller ryggmassage." },
+      27: { f: "Välj två spelare som får ge dig en komplimang eller high-five. Båda får en diamant.", m: "Välj två tjejer som tillsammans ger dig en komplimang eller high-five. Båda får en diamant." },
+      28: { f: "Använd grimastärningen med killen till vänster, men välj ut en extra spelare som du bestämmer vad den ska göra.", m: "Använd grimastärningen med tjejen till vänster, men välj ut en extra spelare som du bestämmer vad den ska göra." },
+      29: { f: "Gruppskoj! Alla tjejer ger killen till vänster en komplimang eller high-five. Dubbel tid.", m: "Gruppskoj! Alla killar ger tjejen till höger en komplimang eller high-five. Dubbel tid." },
+      30: { f: "Byt plats med en tjej du väljer. Få henne att stå på alla fyra (lekfullt) och ge henne fem lätta klappar. Du bestämmer intensiteten.", m: "Byt plats med en kille du väljer. Få honom att stå på alla fyra (lekfullt) medan din partner ger honom fem lätta klappar. Partnern bestämmer intensiteten." },
+      31: { f: "Stor grupputmaning! Du får ta emot high-fives eller komplimanger från alla killar samtidigt. Du väljer hur gruppen firar dig. Dubbel tid.", m: "Omvänd grupputmaning! Du får ta emot high-fives eller komplimanger från alla tjejer samtidigt. Gruppen bestämmer hur ni firar det. Dubbel tid." }
+    };
+
+    // Generates a 1:1 SVG placeholder image with tile number and category color
+    function makePlaceholderSvg(num) {
+      let c1 = "#2a223d", c2 = "#f0b45c", tag = "UPPDRAG";
+      if (ROT_TILES.has(num)) { c1 = "#0c2d48"; c2 = "#38bdf8"; tag = "ROTATION"; }
+      else if (GRIMA_TILES.has(num)) { c1 = "#113322"; c2 = "#4ade80"; tag = "GRIMA"; }
+      else if (DOUBLE_TILES.has(num)) { c1 = "#3a250a"; c2 = "#f59e0b"; tag = "DUBBEL TID"; }
+      else if (DIAMOND_TILES.has(num)) { c1 = "#2c1642"; c2 = "#c084fc"; tag = "DIAMANT"; }
+
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+        <defs>
+          <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="${c1}"/>
+            <stop offset="100%" stop-color="#14101f"/>
+          </linearGradient>
+        </defs>
+        <rect width="400" height="400" fill="url(#g)"/>
+        <rect x="20" y="20" width="360" height="360" rx="28" fill="none" stroke="${c2}" stroke-opacity="0.35" stroke-width="3"/>
+        <text x="200" y="220" text-anchor="middle" fill="${c2}" font-family="sans-serif" font-size="140" font-weight="800">${num}</text>
+        <text x="200" y="280" text-anchor="middle" fill="#ffffff" fill-opacity="0.72" font-family="sans-serif" font-size="22" font-weight="700" letter-spacing="4">${tag}</text>
+      </svg>`;
+      return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg);
+    }
+
+    const STORAGE_KEY = "spelkvall_state_v5";
+
+    const DEFAULT_STATE = {
+      started: false,
+      theme: "dark",
+      title: "Spelkväll",
+      logo: null,
+      baseTime: 120,
+      turnIndex: 0,
+      visited: [],
+      history: [],
+      players: [
+        { id: "p1", name: "Sara", gender: "f", diamonds: 0 },
+        { id: "p2", name: "Christoffer", gender: "m", diamonds: 0 }
+      ],
+      missions: JSON.parse(JSON.stringify(DEFAULT_MISSIONS)),
+      images: {}
+    };
+
+    let state = loadState();
+    let activeTile = null;
+    let modalGender = "f";
+    let timerInt = null;
+    let timerLeft = 120;
+    let timerTotal = 120;
+    let diceRolling = false;
+    let dragFromIdx = null;
+    let touchDragIdx = null;
+
+    // SVG pip dice renderer (1–6)
+    const DICE_PIPS = {
+      1: [[50, 50]],
+      2: [[28, 28], [72, 72]],
+      3: [[28, 28], [50, 50], [72, 72]],
+      4: [[28, 28], [72, 28], [28, 72], [72, 72]],
+      5: [[28, 28], [72, 28], [50, 50], [28, 72], [72, 72]],
+      6: [[28, 24], [72, 24], [28, 50], [72, 50], [28, 76], [72, 76]]
+    };
+
+    function renderDiceFace(val) {
+      const pips = DICE_PIPS[val] || DICE_PIPS[5];
+      const circles = pips.map(([cx, cy]) => `<circle cx="${cx}" cy="${cy}" r="10" fill="currentColor"/>`).join("");
+      document.getElementById("diceFace").innerHTML =
+        `<svg width="28" height="28" viewBox="0 0 100 100" style="color:var(--accent)">${circles}</svg>`;
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          return { ...JSON.parse(JSON.stringify(DEFAULT_STATE)), ...JSON.parse(raw) };
+        }
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(DEFAULT_STATE));
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        showToast("Lagringsutrymmet är fullt (minska bildstorlek).");
+      }
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove("show"), 2300);
+    }
+
+    function pushHistory() {
+      state.history.push(JSON.stringify({
+        turnIndex: state.turnIndex,
+        visited: state.visited,
+        players: state.players
+      }));
+      if (state.history.length > 20) state.history.shift();
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+
+    // Header rendering
+    function renderHeader() {
+      document.documentElement.setAttribute("data-theme", state.theme);
+      document.getElementById("appTitle").textContent = state.title || "Spelkväll";
+      document.title = state.title || "Spelkväll";
+
+      const logoBtn = document.getElementById("logoBtn");
+      if (state.logo) {
+        logoBtn.innerHTML = `<img src="${state.logo}" alt="Logga">`;
+      } else {
+        logoBtn.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`;
+      }
+
+      document.getElementById("topTabs").style.display = state.started ? "flex" : "none";
+      document.getElementById("themeToggleBtn").textContent =
+        state.theme === "dark" ? "Växla till ljust läge" : "Växla till mörkt läge";
+      document.getElementById("adminTitleInput").value = state.title || "Spelkväll";
+      document.getElementById("baseTimeDisplay").textContent = formatSec(state.baseTime);
+      document.getElementById("doubleTimeHint").textContent = `Dubbel tid: ${formatSec(state.baseTime * 2)}`;
+    }
+
+    // Player list rendering (with drag-and-drop on Admin list)
+    function renderPlayerList(containerId, showTurn) {
+      const wrap = document.getElementById(containerId);
+      wrap.innerHTML = "";
+      state.players.forEach((p, idx) => {
+        const row = document.createElement("div");
+        row.className = "player-item" + (showTurn && idx === state.turnIndex ? " is-turn" : "");
+        row.dataset.idx = idx;
+        if (showTurn) {
+          row.setAttribute("draggable", "true");
+        }
+        row.innerHTML = `
+          ${showTurn ? `<span class="drag-handle" title="Dra för att ändra ordning">⠿</span>` : ""}
+          <button class="gender-btn ${p.gender}" title="Byt kön">${p.gender === "f" ? SVG_F : SVG_M}</button>
+          <div class="player-name">${escapeHtml(p.name)}</div>
+          <div class="player-diamonds">💎 ${p.diamonds}</div>
+          <div class="order-btns">
+            <button class="icon-btn up" ${idx === 0 ? "disabled" : ""}>↑</button>
+            <button class="icon-btn dn" ${idx === state.players.length - 1 ? "disabled" : ""}>↓</button>
+            <button class="icon-btn del" style="color:var(--danger);">×</button>
+          </div>
+        `;
+        row.querySelector(".gender-btn").onclick = () => {
+          p.gender = p.gender === "f" ? "m" : "f";
+          saveState();
+          renderAll();
+        };
+        row.querySelector(".up").onclick = () => movePlayer(idx, idx - 1);
+        row.querySelector(".dn").onclick = () => movePlayer(idx, idx + 1);
+        row.querySelector(".del").onclick = () => {
+          state.players.splice(idx, 1);
+          if (state.turnIndex >= state.players.length) state.turnIndex = 0;
+          saveState();
+          renderAll();
+        };
+
+        // Desktop HTML5 Drag & Drop on Admin list
+        if (showTurn) {
+          row.addEventListener("dragstart", (e) => {
+            dragFromIdx = idx;
+            row.classList.add("dragging");
+            e.dataTransfer.effectAllowed = "move";
+          });
+          row.addEventListener("dragend", () => {
+            dragFromIdx = null;
+            wrap.querySelectorAll(".player-item").forEach(el => el.classList.remove("dragging", "drag-over"));
+          });
+          row.addEventListener("dragover", (e) => {
+            e.preventDefault();
+            if (dragFromIdx !== null && dragFromIdx !== idx) {
+              row.classList.add("drag-over");
+            }
+          });
+          row.addEventListener("dragleave", () => {
+            row.classList.remove("drag-over");
+          });
+          row.addEventListener("drop", (e) => {
+            e.preventDefault();
+            row.classList.remove("drag-over");
+            if (dragFromIdx !== null && dragFromIdx !== idx) {
+              reorderPlayer(dragFromIdx, idx);
+            }
+          });
+
+          // Mobile Touch Drag & Drop via handle
+          const handle = row.querySelector(".drag-handle");
+          handle.addEventListener("touchstart", () => {
+            touchDragIdx = idx;
+            row.classList.add("dragging");
+          }, { passive: true });
+          handle.addEventListener("touchmove", (e) => {
+            if (touchDragIdx === null) return;
+            e.preventDefault();
+            const touch = e.touches[0];
+            const el = document.elementFromPoint(touch.clientX, touch.clientY);
+            const target = el ? el.closest("#adminPlayerList .player-item") : null;
+            wrap.querySelectorAll(".player-item").forEach(item => item.classList.remove("drag-over"));
+            if (target && Number(target.dataset.idx) !== touchDragIdx) {
+              target.classList.add("drag-over");
+            }
+          }, { passive: false });
+          handle.addEventListener("touchend", (e) => {
+            if (touchDragIdx === null) return;
+            const touch = e.changedTouches[0];
+            const el = document.elementFromPoint(touch.clientX, touch.clientY);
+            const target = el ? el.closest("#adminPlayerList .player-item") : null;
+            const from = touchDragIdx;
+            touchDragIdx = null;
+            wrap.querySelectorAll(".player-item").forEach(item => item.classList.remove("dragging", "drag-over"));
+            if (target) {
+              const to = Number(target.dataset.idx);
+              if (to !== from) reorderPlayer(from, to);
+            }
+          });
+        }
+
+        wrap.appendChild(row);
+      });
+    }
+
+    // Reorder players by splice (supports jumping e.g. from slot 5 to slot 3)
+    // turnIndex stays on the same slot index so whoever takes that slot gets the turn automatically
+    function reorderPlayer(from, to) {
+      if (to < 0 || to >= state.players.length || from === to) return;
+      const [moved] = state.players.splice(from, 1);
+      state.players.splice(to, 0, moved);
+      saveState();
+      renderAll();
+    }
+
+    // Reorder players with arrows
+    function movePlayer(from, to) {
+      reorderPlayer(from, to);
+    }
+
+    // Player list rendering (used on Start screen and Admin)
+    function renderPlayerList(containerId, showTurn) {
+      const wrap = document.getElementById(containerId);
+      wrap.innerHTML = "";
+      state.players.forEach((p, idx) => {
+        const row = document.createElement("div");
+        row.className = "player-item" + (showTurn && idx === state.turnIndex ? " is-turn" : "");
+        row.innerHTML = `
+          <button class="gender-btn ${p.gender}" title="Byt kön">${p.gender === "f" ? SVG_F : SVG_M}</button>
+          <div class="player-name">${escapeHtml(p.name)}</div>
+          <div class="player-diamonds">💎 ${p.diamonds}</div>
+          <div class="order-btns">
+            <button class="icon-btn up" ${idx === 0 ? "disabled" : ""}>↑</button>
+            <button class="icon-btn dn" ${idx === state.players.length - 1 ? "disabled" : ""}>↓</button>
+            <button class="icon-btn del" style="color:var(--danger);">×</button>
+          </div>
+        `;
+        row.querySelector(".gender-btn").onclick = () => {
+          p.gender = p.gender === "f" ? "m" : "f";
+          saveState();
+          renderAll();
+        };
+        row.querySelector(".up").onclick = () => movePlayer(idx, idx - 1);
+        row.querySelector(".dn").onclick = () => movePlayer(idx, idx + 1);
+        row.querySelector(".del").onclick = () => {
+          state.players.splice(idx, 1);
+          if (state.turnIndex >= state.players.length) state.turnIndex = 0;
+          saveState();
+          renderAll();
+        };
+        wrap.appendChild(row);
+      });
+    }
+
+    // Reorder players: turnIndex remains at the same slot index so whoever moves into the active slot gets the turn
+    function movePlayer(from, to) {
+      if (to < 0 || to >= state.players.length) return;
+      const arr = state.players;
+      [arr[from], arr[to]] = [arr[to], arr[from]];
+      saveState();
+      renderAll();
+    }
+
+    function addPlayer(inputId) {
+      const inp = document.getElementById(inputId);
+      const name = inp.value.trim();
+      if (!name) return;
+      state.players.push({
+        id: "p_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        name,
+        gender: "f",
+        diamonds: 0
+      });
+      inp.value = "";
+      saveState();
+      renderAll();
+    }
+
+    // Game board rendering
+    function renderGame() {
+      const cur = state.players[state.turnIndex] || { name: "-", gender: "f" };
+      document.getElementById("turnName").textContent = cur.name;
+      document.getElementById("turnIcon").innerHTML = cur.gender === "f" ? SVG_F : SVG_M;
+
+      const grid = document.getElementById("boardGrid");
+      grid.innerHTML = "";
+      for (let i = 1; i <= 31; i++) {
+        const b = document.createElement("button");
+        let cls = "tile-btn";
+        let dot = "";
+        if (ROT_TILES.has(i)) { cls += " t-rot"; dot = `<i class="tile-dot dot-rot"></i>`; }
+        else if (GRIMA_TILES.has(i)) { cls += " t-grima"; dot = `<i class="tile-dot dot-grima"></i>`; }
+        else if (DOUBLE_TILES.has(i)) { cls += " t-double"; dot = `<i class="tile-dot dot-double"></i>`; }
+        else if (DIAMOND_TILES.has(i)) { cls += " t-diamond"; dot = `<i class="tile-dot dot-diamond"></i>`; }
+        if (state.visited.includes(i)) cls += " visited";
+        b.className = cls;
+        b.innerHTML = `${i}${dot}`;
+        b.onclick = () => openTile(i);
+        grid.appendChild(b);
+      }
+    }
+
+    // Admin 31 tiles sequential editor
+    function renderAdminTiles() {
+      const wrap = document.getElementById("adminTilesList");
+      wrap.innerHTML = "";
+      for (let i = 1; i <= 31; i++) {
+        const item = document.createElement("div");
+        item.className = "admin-tile";
+        const imgSrc = state.images[i] || makePlaceholderSvg(i);
+        item.innerHTML = `
+          <div style="display:flex; flex-direction:column; gap:4px; align-items:center;">
+            <img class="admin-thumb" src="${imgSrc}" alt="Ruta ${i}">
+            <label class="btn btn-sm" style="padding:2px 6px; font-size:10px;">
+              Bild <input type="file" accept="image/*" hidden data-tile="${i}">
+            </label>
+          </div>
+          <div class="admin-fields">
+            <strong style="font-size:12px;">Ruta ${i}</strong>
+            <textarea data-t="${i}" data-g="f" placeholder="Tjej-text">${escapeHtml(state.missions[i].f)}</textarea>
+            <textarea data-t="${i}" data-g="m" placeholder="Kille-text">${escapeHtml(state.missions[i].m)}</textarea>
+          </div>
+        `;
+        item.querySelector('input[type="file"]').onchange = (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          const r = new FileReader();
+          r.onload = () => {
+            state.images[i] = r.result;
+            saveState();
+            renderAdminTiles();
+            showToast(`Bild sparad för ruta ${i}`);
+          };
+          r.readAsDataURL(file);
+        };
+        item.querySelectorAll("textarea").forEach(ta => {
+          ta.onchange = () => {
+            state.missions[ta.dataset.t][ta.dataset.g] = ta.value;
+            saveState();
+          };
+        });
+        wrap.appendChild(item);
+      }
+    }
+
+    // Mission Modal
+    function openTile(num) {
+      activeTile = num;
+      const cur = state.players[state.turnIndex] || { name: "Spelare", gender: "f" };
+      modalGender = cur.gender;
+
+      document.getElementById("modalTitle").textContent = `Ruta ${num}`;
+      document.getElementById("diamondTargetName").textContent = cur.name;
+      document.getElementById("modalImg").src = state.images[num] || makePlaceholderSvg(num);
+
+      const badges = [];
+      if (ROT_TILES.has(num)) badges.push(`<span class="badge" style="color:var(--rot)">Rotation</span>`);
+      if (GRIMA_TILES.has(num)) badges.push(`<span class="badge" style="color:var(--grima)">Grimastärning</span>`);
+      if (DOUBLE_TILES.has(num)) badges.push(`<span class="badge" style="color:var(--double)">Dubbel tid</span>`);
+      if (DIAMOND_TILES.has(num)) badges.push(`<span class="badge" style="color:var(--diamond)">Diamant</span>`);
+      document.getElementById("modalBadges").innerHTML = badges.join("");
+
+      document.getElementById("grimaBox").style.display = GRIMA_TILES.has(num) ? "flex" : "none";
+      document.getElementById("grimaText").textContent = "Grimastärning redo";
+
+      updateModalGenderUI();
+      resetTimer();
+      document.getElementById("missionModal").classList.add("open");
+    }
+
+    function updateModalGenderUI() {
+      document.getElementById("modalBtnF").innerHTML = `${SVG_F} Tjej`;
+      document.getElementById("modalBtnM").innerHTML = `${SVG_M} Kille`;
+      document.getElementById("modalBtnF").className = "btn btn-sm" + (modalGender === "f" ? " active-f" : "");
+      document.getElementById("modalBtnM").className = "btn btn-sm" + (modalGender === "m" ? " active-m" : "");
+      document.getElementById("modalText").textContent = state.missions[activeTile][modalGender];
+    }
+
+    function formatSec(s) {
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return `${m}:${String(r).padStart(2, "0")}`;
+    }
+
+    function updateTimerUI() {
+      document.getElementById("timerDisplay").textContent = formatSec(Math.max(0, timerLeft));
+      const pct = timerTotal > 0 ? Math.max(0, Math.min(100, (timerLeft / timerTotal) * 100)) : 0;
+      document.getElementById("timerFill").style.width = `${pct}%`;
+    }
+
+    function resetTimer() {
+      clearInterval(timerInt);
+      timerInt = null;
+      document.getElementById("timerStartBtn").textContent = "Start";
+      timerTotal = DOUBLE_TILES.has(activeTile) ? state.baseTime * 2 : state.baseTime;
+      timerLeft = timerTotal;
+      updateTimerUI();
+    }
+
+    function resetTimer() {
+      clearInterval(timerInt);
+      timerInt = null;
+      document.getElementById("timerStartBtn").textContent = "Start";
+      timerLeft = DOUBLE_TILES.has(activeTile) ? state.baseTime * 2 : state.baseTime;
+      document.getElementById("timerDisplay").textContent = formatSec(timerLeft);
+    }
+
+    function renderAll() {
+      renderHeader();
+      renderPlayerList("startPlayerList", false);
+      renderPlayerList("adminPlayerList", true);
+      renderGame();
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+      document.getElementById("view-start").classList.remove("active");
+      document.getElementById("view-game").classList.toggle("active", tab === "game");
+      document.getElementById("view-admin").classList.toggle("active", tab === "admin");
+      if (tab === "admin") renderAdminTiles();
+    }
+
+    // Event Listeners
+    document.getElementById("startAddBtn").onclick = () => addPlayer("startNameInput");
+    document.getElementById("startNameInput").onkeydown = (e) => { if (e.key === "Enter") addPlayer("startNameInput"); };
+    document.getElementById("adminAddBtn").onclick = () => addPlayer("adminNameInput");
+    document.getElementById("adminNameInput").onkeydown = (e) => { if (e.key === "Enter") addPlayer("adminNameInput"); };
+
+    document.getElementById("startGameBtn").onclick = () => {
+      const fCount = state.players.filter(p => p.gender === "f").length;
+      const mCount = state.players.filter(p => p.gender === "m").length;
+      if (fCount < 3 || mCount < 3) {
+        showToast("Spelet kräver minst 3 tjejer och 3 killar för att starta.");
+        return;
+      }
+      state.started = true;
+      state.turnIndex = 0;
+      saveState();
+      renderHeader();
+      switchTab("game");
+    };
+
+    document.querySelectorAll(".tab-btn").forEach(b => {
+      b.onclick = () => switchTab(b.dataset.tab);
+    });
+
+    document.getElementById("nextTurnBtn").onclick = () => {
+      if (!state.players.length) return;
+      pushHistory();
+      state.turnIndex = (state.turnIndex + 1) % state.players.length;
+      saveState();
+      renderAll();
+    };
+
+    document.getElementById("undoBtn").onclick = () => {
+      if (!state.history.length) return showToast("Inget att ångra");
+      const prev = JSON.parse(state.history.pop());
+      state.turnIndex = prev.turnIndex;
+      state.visited = prev.visited;
+      state.players = prev.players;
+      saveState();
+      renderAll();
+      showToast("Ångrade senaste händelsen");
+    };
+
+    document.getElementById("diceBtn").onclick = () => {
+      if (diceRolling) return;
+      diceRolling = true;
+      const btn = document.getElementById("diceBtn");
+      btn.classList.add("dice-rolling");
+      let ticks = 0;
+      const maxTicks = 9;
+      const rollInt = setInterval(() => {
+        ticks++;
+        const tmp = 1 + Math.floor(Math.random() * 6);
+        renderDiceFace(tmp);
+        document.getElementById("diceVal").textContent = tmp;
+        if (ticks >= maxTicks) {
+          clearInterval(rollInt);
+          const finalVal = 1 + Math.floor(Math.random() * 6);
+          renderDiceFace(finalVal);
+          document.getElementById("diceVal").textContent = finalVal;
+          btn.classList.remove("dice-rolling");
+          diceRolling = false;
+          if (navigator.vibrate) navigator.vibrate(35);
+        }
+      }, 75);
+    };
+
+    document.getElementById("closeModalBtn").onclick = () => {
+      clearInterval(timerInt);
+      timerInt = null;
+      document.getElementById("missionModal").classList.remove("open");
+    };
+
+    document.getElementById("modalImgInput").onchange = (e) => {
+      const file = e.target.files[0];
+      if (!file || !activeTile) return;
+      const r = new FileReader();
+      r.onload = () => {
+        state.images[activeTile] = r.result;
+        document.getElementById("modalImg").src = r.result;
+        saveState();
+        showToast(`Bild sparad för ruta ${activeTile}`);
+      };
+      r.readAsDataURL(file);
+    };
+
+    document.getElementById("modalBtnF").onclick = () => { modalGender = "f"; updateModalGenderUI(); };
+    document.getElementById("modalBtnM").onclick = () => { modalGender = "m"; updateModalGenderUI(); };
+
+    document.getElementById("grimaRollBtn").onclick = () => {
+      document.getElementById("grimaText").textContent = GRIMA_FACES[Math.floor(Math.random() * GRIMA_FACES.length)];
+      if (navigator.vibrate) navigator.vibrate(40);
+    };
+
+    document.getElementById("timerResetBtn").onclick = resetTimer;
+
+    document.getElementById("timerStartBtn").onclick = () => {
+      if (timerInt) {
+        clearInterval(timerInt);
+        timerInt = null;
+        document.getElementById("timerStartBtn").textContent = "Start";
+        return;
+      }
+      if (timerLeft <= 0) {
+        timerTotal = DOUBLE_TILES.has(activeTile) ? state.baseTime * 2 : state.baseTime;
+        timerLeft = timerTotal;
+        updateTimerUI();
+      }
+      document.getElementById("timerStartBtn").textContent = "Paus";
+      timerInt = setInterval(() => {
+        timerLeft--;
+        updateTimerUI();
+        if (timerLeft <= 0) {
+          clearInterval(timerInt);
+          timerInt = null;
+          document.getElementById("timerStartBtn").textContent = "Start";
+          if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+          showToast("Tiden är slut!");
+        }
+      }, 1000);
+    };
+
+    document.getElementById("giveDiamondBtn").onclick = () => {
+      const cur = state.players[state.turnIndex];
+      if (!cur) return;
+      pushHistory();
+      cur.diamonds++;
+      saveState();
+      renderAll();
+      showToast(`+1 diamant till ${cur.name}`);
+    };
+
+    document.getElementById("doneTileBtn").onclick = () => {
+      pushHistory();
+      if (!state.visited.includes(activeTile)) state.visited.push(activeTile);
+      state.turnIndex = (state.turnIndex + 1) % state.players.length;
+      clearInterval(timerInt);
+      timerInt = null;
+      document.getElementById("missionModal").classList.remove("open");
+      saveState();
+      renderAll();
+    };
+
+    document.getElementById("logoBtn").onclick = () => document.getElementById("logoInput").click();
+    document.getElementById("logoInput").onchange = (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = () => {
+        state.logo = r.result;
+        saveState();
+        renderHeader();
+        showToast("Logga uppdaterad");
+      };
+      r.readAsDataURL(f);
+    };
+
+    document.getElementById("appTitle").onclick = () => {
+      if (state.started) {
+        switchTab("admin");
+        const inp = document.getElementById("adminTitleInput");
+        inp.focus();
+        inp.select();
+      }
+    };
+
+    document.getElementById("adminTitleInput").onchange = (e) => {
+      state.title = e.target.value.trim() || "Spelkväll";
+      saveState();
+      renderHeader();
+    };
+
+    document.getElementById("timeMinusBtn").onclick = () => {
+      state.baseTime = Math.max(30, state.baseTime - 30);
+      saveState();
+      renderHeader();
+    };
+
+    document.getElementById("timePlusBtn").onclick = () => {
+      state.baseTime = Math.min(600, state.baseTime + 30);
+      saveState();
+      renderHeader();
+    };
+
+    document.getElementById("themeToggleBtn").onclick = () => {
+      state.theme = state.theme === "dark" ? "light" : "dark";
+      saveState();
+      renderHeader();
+    };
+
+    document.getElementById("resetGameBtn").onclick = () => {
+      pushHistory();
+      state.started = false;
+      state.visited = [];
+      state.turnIndex = 0;
+      state.players.forEach(p => { p.diamonds = 0; });
+      saveState();
+      renderAll();
+      document.getElementById("view-game").classList.remove("active");
+      document.getElementById("view-admin").classList.remove("active");
+      document.getElementById("view-start").classList.add("active");
+      showToast("Spelet har startats om");
+    };
+
+    // Initial render
+    renderDiceFace(5);
+    renderAll();
+    if (state.started) switchTab("game");
+  </script>
+</body>
+</html>
